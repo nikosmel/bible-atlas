@@ -24,6 +24,10 @@
     .verses h3 { margin: 0 0 2px; }
     .verses .count { margin: 0 0 8px; color: #777; }
     .verses summary { cursor: pointer; font-weight: bold; padding: 3px 0; }
+    .verses .temple-link {
+      display: inline-block; padding: 6px 10px; border-radius: 6px;
+      background: #3b2f1e; color: #fff8e6; text-decoration: none;
+    }
     .verses details p { margin: 4px 0 8px 12px; line-height: 1.4; }
 
     /* Οι 3 κάρτες των εποχών, πάνω από τον χάρτη */
@@ -103,15 +107,20 @@
     .water-lake span  { font-size: 13px; }
     .water-river span { font-size: 13px; }
 
-    /* Το κουμπί "Φυλές" (μόνο στην Παλαιά Διαθήκη) και τα ονόματα των φυλών */
-    #tribes-btn {
+    /* Τα κουμπιά δεξιά: "Φυλές" (μόνο στην Παλαιά Διαθήκη) και "Ναός" */
+    #tools {
       position: absolute; z-index: 1001; right: 10px; top: 60px;
+      display: none; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    body.has-era #tools { display: flex; }
+    #tribes-btn, #temple-btn {
       display: none;
-      background: rgba(255, 250, 235, 0.95); color: #3b2f1e;
+      background: rgba(255, 250, 235, 0.95); color: #3b2f1e; text-decoration: none;
       border: 1px solid #c9b38a; border-radius: 8px;
       padding: 8px 14px; font-family: Georgia, serif; font-size: 15px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); cursor: pointer;
     }
+    #temple-btn { display: block; }
     #tribes-btn.on { background: #3b2f1e; color: #fff8e6; }
     .tribe-label {
       background: none; border: none; box-shadow: none;
@@ -172,7 +181,10 @@
 
   <button id="stories-btn">☰ Ιστορίες</button>
 
-  <button id="tribes-btn">Φυλές</button>
+  <div id="tools">
+    <button id="tribes-btn">Φυλές</button>
+    <a id="temple-btn" href="temple.html">🏛 Ναός</a>
+  </div>
 
   <div id="stories">
     <input id="search" type="search" placeholder="🔍 Αναζήτηση τόπου…" autocomplete="off">
@@ -229,6 +241,10 @@
     function popupHtml(place, groups) {
       const total = groups.reduce((n, g) => n + g.verses.length, 0);
       let html = "<h3>" + place.name + "</h3><p class='count'>" + total + " εδάφια</p>";
+      // Από την Ιερουσαλήμ: σύνδεσμος για τη σελίδα του Ναού
+      if (place.id === "jerusalem") {
+        html += "<p><a class='temple-link' href='temple.html'>🏛 Ὁ Ναὸς τοῦ Σολομῶντος →</a></p>";
+      }
       for (const group of groups) {
         html += "<details><summary>" + group.book + " (" + group.verses.length + ")</summary>";
         for (const v of group.verses) {

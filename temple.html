@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ὁ Ναὸς τοῦ Σολομῶντος</title>
+  <style>
+    html, body { margin: 0; font-family: Georgia, serif; color: #3b2f1e; background: #f6efdf; }
+    header { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: #3b2f1e; color: #fff8e6; }
+    header a { color: #fff8e6; text-decoration: none; border: 1px solid #c9b38a; border-radius: 6px; padding: 5px 10px; }
+    header h1 { margin: 0; font-size: 20px; font-weight: normal; }
+
+    main { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+    #drawing { flex: 1 1 55%; max-width: 640px; }
+    #drawing svg { width: 100%; height: auto; display: block; }
+    #side { flex: 1 1 45%; }
+
+    /* Τα μέρη του Ναού στο σχέδιο */
+    [data-part] { cursor: pointer; }
+    [data-part]:hover { filter: brightness(1.12); }
+    .selected { stroke: #c0392b !important; stroke-width: 0.9 !important; }
+    g.selected > * { stroke: #c0392b; stroke-width: 0.7; }
+    .lbl { font-family: Georgia, serif; text-anchor: middle; pointer-events: none; fill: #3b2f1e; }
+
+    /* Το κουτί με τις πληροφορίες */
+    #info { background: #fffaf0; border: 1px solid #c9b38a; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+    #info h2 { margin: 0 0 6px; font-size: 20px; }
+    #info .about { margin: 0 0 10px; line-height: 1.45; }
+    #info .ref { color: #8a6d3b; font-style: italic; margin: 0 0 8px; }
+    #info .verse { margin: 0 0 8px; line-height: 1.5; }
+    #parts { display: flex; flex-wrap: wrap; gap: 6px; }
+    #parts button {
+      background: #fffaf0; border: 1px solid #c9b38a; border-radius: 16px; padding: 5px 11px;
+      font-family: Georgia, serif; font-size: 14px; color: #3b2f1e; cursor: pointer;
+    }
+    #parts button.active { background: #3b2f1e; color: #fff8e6; }
+
+    /* Σε κινητό: το σχέδιο πάνω, οι πληροφορίες από κάτω */
+    @media (max-width: 760px) {
+      main { flex-direction: column; padding: 10px; }
+      #drawing, #side { max-width: none; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html">← Χάρτης</a>
+    <h1>Ὁ Ναὸς τοῦ Σολομῶντος</h1>
+  </header>
+
+  <main>
+    <div id="drawing">
+      <!-- Κάτοψη (από πάνω). Μονάδα: 1 πήχης. Η είσοδος είναι στην ανατολή (κάτω). -->
+      <svg viewBox="-64 -32 128 194" xmlns="http://www.w3.org/2000/svg">
+        <!-- Οι αυλές -->
+        <rect data-part="great_court" x="-58" y="-24" width="116" height="174" fill="#eadfc2" stroke="#8a6d3b" stroke-width="0.8"/>
+        <rect x="-8" y="148.5" width="16" height="3" fill="#f6efdf"/>
+        <rect data-part="inner_court" x="-45" y="-14" width="90" height="139" fill="#dccb9c" stroke="#8a6d3b" stroke-width="0.8"/>
+        <rect x="-6" y="123.5" width="12" height="3" fill="#eadfc2"/>
+        <text class="lbl" x="0" y="140" font-size="3.6">Ἡ μεγάλη αὐλή</text>
+        <text class="lbl" x="0" y="120" font-size="3.4">Ἡ ἐσωτέρα αὐλή</text>
+
+        <!-- Το κτίριο: δωμάτια γύρω, Άγια των Αγίων, Ναός, Πρόναο -->
+        <rect data-part="side_rooms" x="-16" y="-6" width="32" height="66" fill="#c2a878" stroke="#8a6d3b" stroke-width="0.5"/>
+        <text class="lbl" x="0" y="-2.2" font-size="2.6">Οἰκήματα</text>
+        <rect data-part="holy_of_holies" x="-10" y="0" width="20" height="20" fill="#e8c15a" stroke="#8a6d3b" stroke-width="0.5"/>
+        <rect data-part="holy_place" x="-10" y="20" width="20" height="40" fill="#f2dc97" stroke="#8a6d3b" stroke-width="0.5"/>
+        <rect data-part="porch" x="-10" y="60" width="20" height="10" fill="#d9c49a" stroke="#8a6d3b" stroke-width="0.5"/>
+        <text class="lbl" x="0" y="3.4" font-size="2.3">Ἅγια τῶν Ἁγίων</text>
+        <text class="lbl" x="0" y="58.6" font-size="2.4">Ὁ ναός</text>
+        <text class="lbl" x="0" y="66" font-size="2.6">Πρόναον</text>
+
+        <!-- Μέσα στα Άγια των Αγίων: τα χερουβείμ και η Κιβωτός -->
+        <g data-part="cherubim">
+          <ellipse cx="-5" cy="11" rx="4.9" ry="2.8" fill="#fff3c4" stroke="#b8902a" stroke-width="0.4" opacity="0.9"/>
+          <ellipse cx="5" cy="11" rx="4.9" ry="2.8" fill="#fff3c4" stroke="#b8902a" stroke-width="0.4" opacity="0.9"/>
+        </g>
+        <rect data-part="ark" x="-2.3" y="9.8" width="4.6" height="2.4" fill="#a87b1a" stroke="#5c430e" stroke-width="0.3"/>
+        <text class="lbl" x="0" y="17.6" font-size="2">Κιβωτός</text>
+
+        <!-- Μέσα στον Ναό: θυσιαστήριο θυμιάματος, λυχνίες, τράπεζες -->
+        <rect data-part="incense_altar" x="-1.6" y="22.2" width="3.2" height="3.2" fill="#c99a1e" stroke="#5c430e" stroke-width="0.3"/>
+        <g data-part="lampstands" fill="#f5c518" stroke="#8a6d3b" stroke-width="0.3">
+          <circle cx="-7.6" cy="30" r="1.2"/><circle cx="-7.6" cy="36" r="1.2"/><circle cx="-7.6" cy="42" r="1.2"/><circle cx="-7.6" cy="48" r="1.2"/><circle cx="-7.6" cy="54" r="1.2"/>
+          <circle cx="7.6" cy="30" r="1.2"/><circle cx="7.6" cy="36" r="1.2"/><circle cx="7.6" cy="42" r="1.2"/><circle cx="7.6" cy="48" r="1.2"/><circle cx="7.6" cy="54" r="1.2"/>
+        </g>
+        <g data-part="tables" fill="#a0763a" stroke="#5c430e" stroke-width="0.3">
+          <rect x="-5.2" y="32.3" width="2.4" height="1.4"/><rect x="-5.2" y="38.3" width="2.4" height="1.4"/><rect x="-5.2" y="44.3" width="2.4" height="1.4"/><rect x="-5.2" y="50.3" width="2.4" height="1.4"/><rect x="-5.2" y="26.3" width="2.4" height="1.4"/>
+          <rect x="2.8" y="32.3" width="2.4" height="1.4"/><rect x="2.8" y="38.3" width="2.4" height="1.4"/><rect x="2.8" y="44.3" width="2.4" height="1.4"/><rect x="2.8" y="50.3" width="2.4" height="1.4"/><rect x="2.8" y="26.3" width="2.4" height="1.4"/>
+        </g>
+
+        <!-- Οι δύο στύλοι της εισόδου (ο Ιαχείν νότια, ο Βοάς βόρεια) -->
+        <circle data-part="jachin" cx="-6" cy="72.6" r="1.9" fill="#b87333" stroke="#5c3a1a" stroke-width="0.4"/>
+        <circle data-part="boaz" cx="6" cy="72.6" r="1.9" fill="#b87333" stroke="#5c3a1a" stroke-width="0.4"/>
+        <text class="lbl" x="-6" y="77.6" font-size="2.2">Ἰαχείν</text>
+        <text class="lbl" x="6" y="77.6" font-size="2.2">Βοάς</text>
+
+        <!-- Στην αυλή: χάλκινο θυσιαστήριο, χυτή θάλασσα, λουτήρες -->
+        <rect data-part="bronze_altar" x="-10" y="92" width="20" height="20" fill="#b87333" stroke="#5c3a1a" stroke-width="0.5"/>
+        <text class="lbl" x="0" y="101" font-size="2.6" style="fill:#fff8e6">Θυσιαστήριον</text>
+        <text class="lbl" x="0" y="104.6" font-size="2.6" style="fill:#fff8e6">χαλκοῦν</text>
+        <circle data-part="sea" cx="-32" cy="84" r="5" fill="#7d9bb3" stroke="#b87333" stroke-width="0.9"/>
+        <text class="lbl" x="-32" y="93.5" font-size="2.6">Χυτὴ θάλασσα</text>
+        <g data-part="lavers" fill="#b87333" stroke="#5c3a1a" stroke-width="0.3">
+          <rect x="-26" y="6" width="4" height="4"/><rect x="-26" y="18" width="4" height="4"/><rect x="-26" y="30" width="4" height="4"/><rect x="-26" y="42" width="4" height="4"/><rect x="-26" y="54" width="4" height="4"/>
+          <rect x="22" y="6" width="4" height="4"/><rect x="22" y="18" width="4" height="4"/><rect x="22" y="30" width="4" height="4"/><rect x="22" y="42" width="4" height="4"/><rect x="22" y="54" width="4" height="4"/>
+        </g>
+        <text class="lbl" x="-24" y="3.5" font-size="2.2">Λουτῆρες</text>
+        <text class="lbl" x="24" y="3.5" font-size="2.2">Λουτῆρες</text>
+
+        <!-- Προσανατολισμός και κλίμακα -->
+        <text class="lbl" x="0" y="-27" font-size="3">↑ Δυσμαί</text>
+        <text class="lbl" x="0" y="158" font-size="3">↓ Ἀνατολαί (εἴσοδος)</text>
+        <text class="lbl" x="-61" y="63" font-size="3" transform="rotate(-90 -61 63)">Νότος</text>
+        <text class="lbl" x="61" y="63" font-size="3" transform="rotate(90 61 63)">Βορρᾶς</text>
+        <line x1="30" y1="144" x2="50" y2="144" stroke="#3b2f1e" stroke-width="0.6"/>
+        <line x1="30" y1="142.5" x2="30" y2="145.5" stroke="#3b2f1e" stroke-width="0.6"/>
+        <line x1="50" y1="142.5" x2="50" y2="145.5" stroke="#3b2f1e" stroke-width="0.6"/>
+        <text class="lbl" x="40" y="141" font-size="2.6">20 πήχεις</text>
+      </svg>
+    </div>
+
+    <div id="side">
+      <div id="info">
+        <h2>Ὁ Ναὸς τοῦ Σολομῶντος</h2>
+        <p class="about">Ο Ναός που έχτισε ο Σολομών στην Ιερουσαλήμ (Α΄ Βασιλέων 6–7, Β΄ Χρονικών 3–4), σε κάτοψη: όπως θα τον έβλεπε κανείς από ψηλά. Οι διαστάσεις του κτιρίου είναι από τη Βίβλο. Οι αυλές είναι σχηματικές, γιατί η Βίβλος δεν δίνει το μέγεθός τους.</p>
+        <p class="about"><b>Πάτησε ένα μέρος του Ναού</b> στο σχέδιο ή παρακάτω, για να δεις τι ήταν και τα εδάφιά του.</p>
+      </div>
+      <div id="parts"></div>
+    </div>
+  </main>
+
+  <script>
+    // Τα μέρη του Ναού (temple.json) και τα εδάφιά τους (temple_verses.json)
+    Promise.all([
+      fetch("temple.json").then(r => r.json()),
+      fetch("temple_verses.json").then(r => r.json()),
+    ]).then(([parts, verses]) => {
+      const info = document.getElementById("info");
+      const list = document.getElementById("parts");
+
+      // Δείχνει ένα μέρος: το σημειώνει στο σχέδιο και γράφει τις πληροφορίες του
+      function show(id) {
+        const part = parts.find(p => p.id === id);
+        document.querySelectorAll(".selected").forEach(el => el.classList.remove("selected"));
+        document.querySelectorAll("[data-part='" + id + "']").forEach(el => el.classList.add("selected"));
+        list.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+
+        let html = "<h2>" + part.name + "</h2><p class='about'>" + part.about + "</p>" +
+                   "<p class='ref'>" + part.ref + "</p>";
+        for (const v of verses[id] || []) {
+          html += "<p class='verse'><b>" + v.ref + "</b> " + v.text + "</p>";
+        }
+        info.innerHTML = html;
+        if (window.matchMedia("(max-width: 760px)").matches) info.scrollIntoView({ behavior: "smooth" });
+      }
+
+      // Πάτημα πάνω στο σχέδιο
+      document.querySelector("svg").addEventListener("click", e => {
+        const el = e.target.closest("[data-part]");
+        if (el) show(el.dataset.part);
+      });
+
+      // Τα κουμπιά με όλα τα μέρη (βολικό για τα μικρά, π.χ. την Κιβωτό)
+      for (const part of parts) {
+        const btn = document.createElement("button");
+        btn.textContent = part.name;
+        btn.dataset.id = part.id;
+        btn.onclick = () => show(part.id);
+        list.appendChild(btn);
+      }
+    });
+  </script>
+</body>
+</html>

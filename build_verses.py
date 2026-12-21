@@ -3,6 +3,7 @@
 Διαβάζει: places.json (οι τόποι μας) και το bible.txt (Βάμβας)
 Γράφει:   verses.json (τα εδάφια κάθε τόπου ανά βιβλίο, και το "επίπεδο" του τόπου)
           journey_verses.json (το κείμενο των εδαφίων κάθε στάσης στις πορείες)
+          temple_verses.json (το κείμενο των εδαφίων για κάθε μέρος του Ναού, από το temple.json)
 
 Επίπεδο (πόσο σημαντικός είναι ο τόπος), από τον αριθμό των εδαφίων:
   1 = 100+ εδάφια   (το όνομα φαίνεται πάντα)
@@ -65,6 +66,10 @@ BOOKS = {
 }
 
 
+# Και ανάποδα: ο τίτλος στο bible.txt -> το όνομα που δείχνουμε
+BOOK_NAMES = {title: name for name, title in BOOKS.items()}
+
+
 def parse_ref(ref):
     """Μετατρέπει π.χ. "Γένεσις 31:17–21, 32:1–2" ή "Ιωνάς 1:3–2:10" σε λίστα
     από (βιβλίο, κεφάλαιο, από_εδάφιο, έως_κεφάλαιο, έως_εδάφιο)."""
@@ -93,21 +98,31 @@ def parse_ref(ref):
     return parts
 
 
+def ref_text(ref, verses):
+    """Βρίσκει το κείμενο ενός εδαφίου, π.χ. "Γένεσις 12:4–6" (ή πολλών, με κόμμα)."""
+    found = []
+    for book, c1, v1, c2, v2 in parse_ref(ref):
+        many_books = len({p[0] for p in parse_ref(ref)}) > 1
+        for b, c, v, text in verses:
+            if b == book and (c1, v1) <= (c, v) <= (c2, v2):
+                # Αν το εδάφιο έχει πολλά βιβλία, γράφουμε και το βιβλίο
+                label = f"{BOOK_NAMES[b]} {c}:{v}" if many_books else f"{c}:{v}"
+                found.append({"ref": label, "text": text})
+    if not found:
+        print(f"ΠΡΟΣΟΧΗ: δεν βρέθηκε κείμενο για '{ref}'")
+    return found
+
+
 def journey_verses(verses):
     """Για κάθε εδάφιο ("ref") στο journeys.json, βρίσκει το κείμενό του."""
     journeys = json.loads((HERE / "journeys.json").read_text(encoding="utf-8"))
-    result = {}
-    for journey in journeys:
-        for leg in journey["legs"]:
-            found = []
-            for book, c1, v1, c2, v2 in parse_ref(leg["ref"]):
-                for b, c, v, text in verses:
-                    if b == book and (c1, v1) <= (c, v) <= (c2, v2):
-                        found.append({"ref": f"{c}:{v}", "text": text})
-            if not found:
-                print(f"ΠΡΟΣΟΧΗ: δεν βρέθηκε κείμενο για '{leg['ref']}'")
-            result[leg["ref"]] = found
-    return result
+    return {leg["ref"]: ref_text(leg["ref"], verses) for j in journeys for leg in j["legs"]}
+
+
+def temple_verses(verses):
+    """Για κάθε μέρος του Ναού (temple.json), βρίσκει το κείμενο των εδαφίων του."""
+    parts = json.loads((HERE / "temple.json").read_text(encoding="utf-8"))
+    return {part["id"]: ref_text(part["ref"], verses) for part in parts}
 
 
 def main():
@@ -141,9 +156,11 @@ def main():
     out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     print(f"\nΓράφτηκε το {out.name} ({out.stat().st_size // 1024} KB)")
 
-    out = HERE / "journey_verses.json"
-    out.write_text(json.dumps(journey_verses(verses), ensure_ascii=False), encoding="utf-8")
-    print(f"Γράφτηκε το {out.name} ({out.stat().st_size // 1024} KB)")
+    for name, data in [("journey_verses.json", journey_verses(verses)),
+                       ("temple_verses.json", temple_verses(verses))]:
+        out = HERE / name
+        out.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        print(f"Γράφτηκε το {out.name} ({out.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":
