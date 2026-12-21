@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Βιβλικός Άτλας</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body { margin: 0; height: 100%; font-family: Georgia, serif; }
+    #map { height: 100%; }
+
+    /* Τα ελληνικά ονόματα δίπλα στις πινέζες */
+    .place-label {
+      background: rgba(255, 250, 235, 0.85);
+      border: none;
+      box-shadow: none;
+      font-family: Georgia, serif;
+      font-size: 14px;
+      color: #3b2f1e;
+    }
+
+    /* Το παράθυρο με τα εδάφια */
+    .verses .leaflet-popup-content { max-height: 60vh; overflow-y: auto; font-family: Georgia, serif; }
+    .verses h3 { margin: 0 0 2px; }
+    .verses .count { margin: 0 0 8px; color: #777; }
+    .verses summary { cursor: pointer; font-weight: bold; padding: 3px 0; }
+    .verses details p { margin: 4px 0 8px 12px; line-height: 1.4; }
+
+    /* Οι 3 κάρτες των εποχών, πάνω από τον χάρτη */
+    #eras {
+      position: absolute; z-index: 1000;
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
+      display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+      width: min(900px, 92vw);
+    }
+    .era {
+      flex: 1 1 240px;
+      background: rgba(255, 250, 235, 0.95);
+      border: 1px solid #c9b38a; border-radius: 10px;
+      padding: 18px; cursor: pointer; text-align: left;
+      font-family: Georgia, serif; color: #3b2f1e;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+    .era:hover { background: #fff8e6; }
+    .era h2 { margin: 0 0 4px; font-size: 20px; }
+    .era .years { margin: 0 0 8px; color: #8a6d3b; }
+    .era .about { margin: 0; font-size: 14px; line-height: 1.4; }
+
+    /* Αφού διαλέξεις εποχή, οι κάρτες μικραίνουν σε μια μπάρα επάνω */
+    #eras.small { top: 10px; transform: translateX(-50%); gap: 6px; width: auto; flex-wrap: nowrap; }
+    #eras.small .era { flex: none; padding: 6px 12px; }
+    #eras.small .era h2 { font-size: 15px; margin: 0; }
+    #eras.small .years, #eras.small .about { display: none; }
+    #eras.small .era.active { background: #3b2f1e; color: #fff8e6; }
+
+    /* Ο πίνακας με τις ιστορίες, αριστερά */
+    #stories {
+      position: absolute; z-index: 1000; left: 10px; top: 70px;
+      width: 250px; max-height: calc(100% - 110px); overflow-y: auto;
+      background: rgba(255, 250, 235, 0.95); color: #3b2f1e;
+      border: 1px solid #c9b38a; border-radius: 10px; padding: 10px 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      display: none;
+    }
+    #stories h3 { margin: 0 0 8px; }
+    #stories .none { color: #777; margin: 0; }
+    .story-title {
+      width: 100%; text-align: left; cursor: pointer;
+      background: none; border: none; border-radius: 6px; padding: 6px;
+      font-family: Georgia, serif; font-size: 15px; color: #3b2f1e;
+    }
+    .story-title:hover, .story.open .story-title { background: #efe3c8; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+    .story ol { margin: 6px 0 8px; padding-left: 26px; }
+    .story li { cursor: pointer; padding: 4px 0; }
+    .story li:hover { color: #b5452c; }
+    .story li i { color: #8a6d3b; font-size: 13px; }
+
+    #empty {
+      position: absolute; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%);
+      background: rgba(255, 250, 235, 0.95); padding: 8px 14px; border-radius: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="eras">
+    <button class="era" data-era="ot">
+      <h2>Παλαιά Διαθήκη</h2>
+      <p class="years">π. 2000 – 400 π.Χ.</p>
+      <p class="about">Από την Ουρ των Χαλδαίων έως την Αίγυπτο: οι Πατριάρχες, η Έξοδος, το Ισραήλ.</p>
+    </button>
+    <button class="era" data-era="jesus">
+      <h2>Η εποχή του Ιησού</h2>
+      <p class="years">π. 6 π.Χ. – 30 μ.Χ.</p>
+      <p class="about">Γαλιλαία, Σαμάρεια, Ιουδαία: οι τόποι των Ευαγγελίων.</p>
+    </button>
+    <button class="era" data-era="apostolic">
+      <h2>Αποστολική εποχή</h2>
+      <p class="years">π. 30 – 100 μ.Χ.</p>
+      <p class="about">Από την Ιερουσαλήμ έως τη Ρώμη: οι Πράξεις και οι περιοδείες του Παύλου.</p>
+    </button>
+  </div>
+
+  <div id="stories">
+    <h3>Ιστορίες</h3>
+    <div id="story-list"></div>
+  </div>
+
+  <div id="empty">Δεν έχουμε βάλει ακόμα τόπους σε αυτή την εποχή.</div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Πού κοιτάζει ο χάρτης σε κάθε εποχή: [κέντρο, ζουμ]
+    const views = {
+      ot:        [[32.0, 39.0], 5],  // Μεσοποταμία έως Αίγυπτος
+      jesus:     [[32.3, 35.3], 8],  // Γαλιλαία και Ιουδαία
+      apostolic: [[36.5, 25.0], 5],  // Ανατολική Μεσόγειος έως Ρώμη
+    };
+
+    // Ο χάρτης: στην αρχή δείχνει όλη την περιοχή, πίσω από τις κάρτες
+    const map = L.map("map").setView([34, 30], 4);
+
+    // Χάρτης εδάφους χωρίς ονόματα και σύνορα (Esri World Physical)
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: 8,
+      maxZoom: 10,
+      attribution: "Tiles &copy; Esri &mdash; Source: US National Park Service",
+    }).addTo(map);
+
+    // Τι δείχνουμε τώρα: ποια εποχή, και ποια ιστορία (null = όλες)
+    let currentEra = null;
+    let currentStory = null;
+
+    // Όλα τα στοιχεία του χάρτη, για να τα δείχνουμε/κρύβουμε
+    const markers = [];   // { id, era, level, marker }
+    const lines = [];     // { story, era, line }
+    let places = [], journeys = [];
+
+    // Φτιάχνει το κείμενο του παραθύρου: όνομα, και τα εδάφια ανά βιβλίο
+    function popupHtml(place, groups) {
+      const total = groups.reduce((n, g) => n + g.verses.length, 0);
+      let html = "<h3>" + place.name + "</h3><p class='count'>" + total + " εδάφια</p>";
+      for (const group of groups) {
+        html += "<details><summary>" + group.book + " (" + group.verses.length + ")</summary>";
+        for (const v of group.verses) {
+          html += "<p><b>" + v.ref + "</b> " + v.text + "</p>";
+        }
+        html += "</details>";
+      }
+      return html;
+    }
+
+    function findPlace(id) {
+      return places.find(p => p.id === id);
+    }
+
+    // Οι στάσεις μιας ιστορίας με τη σειρά: η αφετηρία και μετά κάθε προορισμός
+    function storyStops(journey) {
+      const stops = [{ id: journey.legs[0].from, ref: journey.legs[0].ref }];
+      for (const leg of journey.legs) stops.push({ id: leg.to, ref: leg.ref });
+      return stops;
+    }
+
+    // Ζωγραφίζει κάθε πορεία: μία γραμμή για κάθε σκέλος (από τόπο σε τόπο)
+    function drawJourneys() {
+      for (const journey of journeys) {
+        for (const leg of journey.legs) {
+          const from = findPlace(leg.from), to = findPlace(leg.to);
+          const points = [[from.lat, from.lng], ...leg.via, [to.lat, to.lng]];
+          const line = L.polyline(points, { color: journey.color, weight: 4, opacity: 0.8, dashArray: "8 6" })
+            .bindPopup("<b>" + journey.name + "</b><br>" + from.name + " → " + to.name +
+                       "<br><i>" + leg.ref + "</i>");
+          lines.push({ story: journey.id, era: journey.era, line });
+        }
+      }
+    }
+
+    // Δείχνει/κρύβει πινέζες, ονόματα και γραμμές, ανάλογα με εποχή, ιστορία και ζουμ.
+    // Ονόματα: σε μια ιστορία φαίνονται όλα. Αλλιώς: επίπεδο 1 πάντα,
+    // επίπεδο 2 με +1 ζουμ, επίπεδο 3 με +2 ζουμ (από το ζουμ της εποχής).
+    function refresh() {
+      if (!currentEra) return;
+      const story = journeys.find(j => j.id === currentStory);
+      const storyPlaces = story ? new Set(storyStops(story).map(s => s.id)) : null;
+      const zoomIn = map.getZoom() - views[currentEra][1];
+
+      for (const { id, era, level, marker } of markers) {
+        const visible = era === currentEra && (!storyPlaces || storyPlaces.has(id));
+        if (!visible) { map.removeLayer(marker); continue; }
+        marker.addTo(map);
+        if (storyPlaces || level - 1 <= zoomIn) marker.openTooltip();
+        else marker.closeTooltip();
+      }
+      for (const { story: s, era, line } of lines) {
+        const visible = era === currentEra && (!currentStory || s === currentStory);
+        if (visible) line.addTo(map); else map.removeLayer(line);
+      }
+    }
+    map.on("zoomend", refresh);
+
+    // Ο πίνακας αριστερά: οι ιστορίες της εποχής, και οι στάσεις της ανοιχτής
+    function renderPanel() {
+      const list = document.getElementById("story-list");
+      const eraStories = journeys.filter(j => j.era === currentEra);
+      list.innerHTML = "";
+      if (!eraStories.length) {
+        list.innerHTML = "<p class='none'>Καμία ιστορία ακόμα.</p>";
+        return;
+      }
+      for (const journey of eraStories) {
+        const open = journey.id === currentStory;
+        const item = document.createElement("div");
+        item.className = "story" + (open ? " open" : "");
+
+        const title = document.createElement("button");
+        title.className = "story-title";
+        title.innerHTML = "<span class='dot' style='background:" + journey.color + "'></span>" + journey.name;
+        title.onclick = () => chooseStory(open ? null : journey.id);
+        item.appendChild(title);
+
+        if (open) {
+          const ol = document.createElement("ol");
+          for (const stop of storyStops(journey)) {
+            const place = findPlace(stop.id);
+            const li = document.createElement("li");
+            li.innerHTML = place.name + "<br><i>" + stop.ref + "</i>";
+            li.onclick = () => map.flyTo([place.lat, place.lng], views[currentEra][1] + 2);
+            ol.appendChild(li);
+          }
+          item.appendChild(ol);
+        }
+        list.appendChild(item);
+      }
+    }
+
+    // Ανοίγει μια ιστορία (ή κλείνει, με null) και δείχνει όλη τη διαδρομή της
+    function chooseStory(id) {
+      currentStory = id;
+      renderPanel();
+      refresh();
+      const storyLines = lines.filter(l => l.story === id).map(l => l.line);
+      if (storyLines.length) map.flyToBounds(L.featureGroup(storyLines).getBounds(), { padding: [40, 40] });
+      else map.flyTo(views[currentEra][0], views[currentEra][1]);
+    }
+
+    // Δείχνει μία εποχή: πετάει τον χάρτη εκεί και δείχνει τις ιστορίες της
+    function showEra(era) {
+      currentEra = era;
+      currentStory = null;
+      map.flyTo(views[era][0], views[era][1]);
+      refresh();
+      renderPanel();
+      document.getElementById("stories").style.display = "block";
+
+      const box = document.getElementById("eras");
+      box.classList.add("small");
+      for (const card of box.querySelectorAll(".era")) {
+        card.classList.toggle("active", card.dataset.era === era);
+      }
+      const hasPlaces = places.some(p => p.era === era);
+      document.getElementById("empty").style.display = hasPlaces ? "none" : "block";
+    }
+
+    for (const card of document.querySelectorAll(".era")) {
+      card.addEventListener("click", () => showEra(card.dataset.era));
+    }
+
+    // Φορτώνει τους τόπους, τα εδάφια και τις πορείες
+    Promise.all([
+      fetch("places.json").then(r => r.json()),
+      fetch("verses.json").then(r => r.json()),
+      fetch("journeys.json").then(r => r.json()),
+    ]).then(([placesData, verses, journeysData]) => {
+      places = placesData;
+      journeys = journeysData;
+      drawJourneys();
+      for (const place of places) {
+        const info = verses[place.id] || { level: 3, groups: [] };
+        const marker = L.marker([place.lat, place.lng])
+          .bindPopup(popupHtml(place, info.groups), { maxWidth: 360, className: "verses" })
+          .bindTooltip(place.name, { permanent: true, direction: "right", className: "place-label" });
+        markers.push({ id: place.id, era: place.era, level: info.level, marker });
+      }
+    });
+  </script>
+</body>
+</html>
