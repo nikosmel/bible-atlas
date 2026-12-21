@@ -76,6 +76,22 @@
     .story li:hover { color: #b5452c; }
     .story li i { color: #8a6d3b; font-size: 13px; }
 
+    /* Το κουμπί "Ιστορίες": φαίνεται μόνο σε κινητό */
+    #stories-btn {
+      position: absolute; z-index: 1001; left: 10px; top: 60px;
+      display: none;
+      background: #3b2f1e; color: #fff8e6; border: none; border-radius: 8px;
+      padding: 8px 14px; font-family: Georgia, serif; font-size: 15px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); cursor: pointer;
+    }
+
+    /* Σε κινητό: ο πίνακας κρύβεται, και ανοίγει με το κουμπί */
+    @media (max-width: 700px) {
+      #stories { top: 105px; width: auto; right: 10px; max-height: calc(100% - 150px); }
+      #stories:not(.open) { display: none !important; }
+      body.has-era #stories-btn { display: block; }
+    }
+
     #empty {
       position: absolute; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%);
       background: rgba(255, 250, 235, 0.95); padding: 8px 14px; border-radius: 8px;
@@ -103,6 +119,8 @@
       <p class="about">Από την Ιερουσαλήμ έως τη Ρώμη: οι Πράξεις και οι περιοδείες του Παύλου.</p>
     </button>
   </div>
+
+  <button id="stories-btn">☰ Ιστορίες</button>
 
   <div id="stories">
     <h3>Ιστορίες</h3>
@@ -227,7 +245,10 @@
             const place = findPlace(stop.id);
             const li = document.createElement("li");
             li.innerHTML = place.name + "<br><i>" + stop.ref + "</i>";
-            li.onclick = () => map.flyTo([place.lat, place.lng], views[currentEra][1] + 2);
+            li.onclick = () => {
+              map.flyTo([place.lat, place.lng], views[currentEra][1] + 2);
+              if (isPhone.matches) document.getElementById("stories").classList.remove("open");
+            };
             ol.appendChild(li);
           }
           item.appendChild(ol);
@@ -236,9 +257,17 @@
       }
     }
 
+    // Σε κινητό: το κουμπί ανοίγει/κλείνει τον πίνακα
+    const isPhone = window.matchMedia("(max-width: 700px)");
+    document.getElementById("stories-btn").addEventListener("click", () => {
+      document.getElementById("stories").classList.toggle("open");
+    });
+
     // Ανοίγει μια ιστορία (ή κλείνει, με null) και δείχνει όλη τη διαδρομή της
     function chooseStory(id) {
       currentStory = id;
+      // Σε κινητό, κλείνει ο πίνακας για να φανεί η διαδρομή
+      if (isPhone.matches) document.getElementById("stories").classList.remove("open");
       renderPanel();
       refresh();
       const storyLines = lines.filter(l => l.story === id).map(l => l.line);
@@ -254,6 +283,7 @@
       refresh();
       renderPanel();
       document.getElementById("stories").style.display = "block";
+      document.body.classList.add("has-era");
 
       const box = document.getElementById("eras");
       box.classList.add("small");
