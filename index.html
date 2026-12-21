@@ -119,6 +119,29 @@
       text-shadow: 0 0 3px #fff, 0 0 6px #fff;
     }
 
+    /* Η αναζήτηση τόπων, πάνω στον πίνακα */
+    #search {
+      width: 100%; box-sizing: border-box; margin-bottom: 6px;
+      padding: 7px 9px; border: 1px solid #c9b38a; border-radius: 6px;
+      font-family: Georgia, serif; font-size: 15px; background: #fffdf6;
+    }
+    #results button {
+      display: block; width: 100%; text-align: left; cursor: pointer;
+      background: none; border: none; border-radius: 6px; padding: 5px 6px;
+      font-family: Georgia, serif; font-size: 14px; color: #3b2f1e;
+    }
+    #results button:hover { background: #efe3c8; }
+    #results .none { color: #777; margin: 4px 6px; font-size: 14px; }
+    #results:not(:empty) { margin-bottom: 10px; border-bottom: 1px solid #e3d5b8; padding-bottom: 6px; }
+
+    /* Τα εδάφια κάτω από μια ανοιχτή στάση */
+    .stop-verses { margin-top: 6px; font-size: 14px; line-height: 1.45; color: #3b2f1e; cursor: auto; }
+    .stop-verses p { margin: 0 0 6px; }
+    .story li.open-stop { color: #b5452c; }
+    .story li.open-stop .stop-verses { color: #3b2f1e; }
+    .line-verses { max-height: 40vh; overflow-y: auto; margin-top: 6px; font-size: 14px; line-height: 1.4; }
+    .line-verses p { margin: 0 0 6px; }
+
     #empty {
       position: absolute; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%);
       background: rgba(255, 250, 235, 0.95); padding: 8px 14px; border-radius: 8px;
@@ -152,6 +175,8 @@
   <button id="tribes-btn">Φυλές</button>
 
   <div id="stories">
+    <input id="search" type="search" placeholder="🔍 Αναζήτηση τόπου…" autocomplete="off">
+    <div id="results"></div>
     <h3>Ιστορίες</h3>
     <div id="story-list"></div>
   </div>
@@ -192,6 +217,13 @@
     const markers = [];   // { id, eras, level, marker } (ένας τόπος μπορεί να ανήκει σε πολλές εποχές)
     const lines = [];     // { story, era, line }
     let places = [], journeys = [];
+    let journeyVerses = {};   // για κάθε εδάφιο ("ref") μιας στάσης, το κείμενό του
+    let openStop = null;      // ποια στάση της ανοιχτής ιστορίας δείχνει τα εδάφιά της
+
+    // Το κείμενο των εδαφίων μιας στάσης, π.χ. για "Γένεσις 12:4–6"
+    function versesHtml(ref) {
+      return (journeyVerses[ref] || []).map(v => "<p><b>" + v.ref + "</b> " + v.text + "</p>").join("");
+    }
 
     // Φτιάχνει το κείμενο του παραθύρου: όνομα, και τα εδάφια ανά βιβλίο
     function popupHtml(place, groups) {
@@ -225,8 +257,9 @@
           const from = findPlace(leg.from), to = findPlace(leg.to);
           const points = [[from.lat, from.lng], ...leg.via, [to.lat, to.lng]];
           const line = L.polyline(points, { color: journey.color, weight: 4, opacity: 0.8, dashArray: "8 6" })
-            .bindPopup("<b>" + journey.name + "</b><br>" + from.name + " → " + to.name +
-                       "<br><i>" + leg.ref + "</i>");
+            .bindPopup(() => "<b>" + journey.name + "</b><br>" + from.name + " → " + to.name +
+                       "<br><i>" + leg.ref + "</i><div class='line-verses'>" + versesHtml(leg.ref) + "</div>",
+                       { maxWidth: 360 });
           lines.push({ story: journey.id, era: journey.era, line });
         }
       }
@@ -277,16 +310,26 @@
 
         if (open) {
           const ol = document.createElement("ol");
-          for (const stop of storyStops(journey)) {
+          storyStops(journey).forEach((stop, i) => {
             const place = findPlace(stop.id);
             const li = document.createElement("li");
             li.innerHTML = place.name + "<br><i>" + stop.ref + "</i>";
+            // Πατώντας μια στάση: ο χάρτης πετάει εκεί και ανοίγουν/κλείνουν τα εδάφιά της
             li.onclick = () => {
+              openStop = openStop === i ? null : i;
+              renderPanel();
               map.flyTo([place.lat, place.lng], views[currentEra][1] + 2);
-              if (isPhone.matches) document.getElementById("stories").classList.remove("open");
             };
+            if (openStop === i) {
+              li.className = "open-stop";
+              const box = document.createElement("div");
+              box.className = "stop-verses";
+              box.innerHTML = versesHtml(stop.ref);
+              box.onclick = e => e.stopPropagation();  // πάτημα στο κείμενο δεν κλείνει τη στάση
+              li.appendChild(box);
+            }
             ol.appendChild(li);
-          }
+          });
           item.appendChild(ol);
         }
         list.appendChild(item);
@@ -302,6 +345,7 @@
     // Ανοίγει μια ιστορία (ή κλείνει, με null) και δείχνει όλη τη διαδρομή της
     function chooseStory(id) {
       currentStory = id;
+      openStop = null;
       // Σε κινητό, κλείνει ο πίνακας για να φανεί η διαδρομή
       if (isPhone.matches) document.getElementById("stories").classList.remove("open");
       renderPanel();
@@ -379,14 +423,58 @@
       tribesBtn.classList.toggle("on", on);
     });
 
+    // Αναζήτηση τόπων: χωρίς τόνους και πνεύματα, σε όλες τις εποχές
+    function plain(text) {
+      return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
+    }
+    const searchBox = document.getElementById("search");
+    const results = document.getElementById("results");
+    searchBox.addEventListener("input", () => {
+      const q = plain(searchBox.value.trim());
+      results.innerHTML = "";
+      if (!q) return;
+      const found = places.filter(p => plain(p.name).includes(q)).slice(0, 8);
+      if (!found.length) { results.innerHTML = "<p class='none'>Δεν βρέθηκε τόπος.</p>"; return; }
+      for (const place of found) {
+        const btn = document.createElement("button");
+        btn.textContent = place.name;
+        btn.onclick = () => goToPlace(place);
+        results.appendChild(btn);
+      }
+    });
+
+    // Πηγαίνει σε έναν τόπο: αλλάζει εποχή ή κλείνει την ιστορία αν χρειάζεται,
+    // πετάει εκεί και ανοίγει τα εδάφιά του
+    function goToPlace(place) {
+      if (!place.eras.includes(currentEra)) {
+        showEra(place.eras[0]);
+      } else if (currentStory) {
+        const story = journeys.find(j => j.id === currentStory);
+        if (!storyStops(story).some(s => s.id === place.id)) {
+          currentStory = null;
+          openStop = null;
+          renderPanel();
+          refresh();
+        }
+      }
+      searchBox.value = "";
+      results.innerHTML = "";
+      if (isPhone.matches) document.getElementById("stories").classList.remove("open");
+      const { marker } = markers.find(m => m.id === place.id);
+      map.flyTo([place.lat, place.lng], Math.max(views[currentEra][1] + 2, map.getZoom()));
+      map.once("moveend", () => marker.openPopup());
+    }
+
     // Φορτώνει τους τόπους, τα εδάφια και τις πορείες
     Promise.all([
       fetch("places.json").then(r => r.json()),
       fetch("verses.json").then(r => r.json()),
       fetch("journeys.json").then(r => r.json()),
-    ]).then(([placesData, verses, journeysData]) => {
+      fetch("journey_verses.json").then(r => r.json()),
+    ]).then(([placesData, verses, journeysData, journeyVersesData]) => {
       places = placesData;
       journeys = journeysData;
+      journeyVerses = journeyVersesData;
       drawJourneys();
       for (const place of places) {
         const info = verses[place.id] || { level: 3, groups: [] };

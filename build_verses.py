@@ -2,6 +2,7 @@
 
 Διαβάζει: places.json (οι τόποι μας) και το bible.txt (Βάμβας)
 Γράφει:   verses.json (τα εδάφια κάθε τόπου ανά βιβλίο, και το "επίπεδο" του τόπου)
+          journey_verses.json (το κείμενο των εδαφίων κάθε στάσης στις πορείες)
 
 Επίπεδο (πόσο σημαντικός είναι ο τόπος), από τον αριθμό των εδαφίων:
   1 = 100+ εδάφια   (το όνομα φαίνεται πάντα)
@@ -49,6 +50,66 @@ def read_bible(path):
     return verses
 
 
+# Τα ονόματα βιβλίων που γράφουμε στο journeys.json -> ο τίτλος τους στο bible.txt
+BOOKS = {
+    "Γένεσις": "ΓΕΝΕΣΙΣ", "Έξοδος": "ΕΞΟΔΟΣ", "Λευιτικό": "ΛΕΥΙΤΙΚΟΝ", "Αριθμοί": "ΑΡΙΘΜΟΙ",
+    "Δευτερονόμιο": "ΔΕΥΤΕΡΟΝΟΜΙΟΝ", "Ιησούς του Ναυή": "ΙΗΣΟΥΣ ΤΟΥ ΝΑΥΗ", "Κριταί": "ΚΡΙΤΑΙ",
+    "Ρουθ": "ΡΟΥΘ", "Α΄ Σαμουήλ": "Α΄ ΣΑΜΟΥΗΛ", "Β΄ Σαμουήλ": "Β΄ ΣΑΜΟΥΗΛ",
+    "Α΄ Βασιλέων": "Α΄ ΒΑΣΙΛΕΩΝ", "Β΄ Βασιλέων": "Β΄ ΒΑΣΙΛΕΩΝ",
+    "Α΄ Χρονικών": "Α΄ ΧΡΟΝΙΚΩΝ", "Β΄ Χρονικών": "Β΄ ΧΡΟΝΙΚΩΝ",
+    "Έσδρας": "ΕΣΔΡΑΣ", "Νεεμίας": "ΝΕΕΜΙΑΣ", "Ιωνάς": "ΙΩΝΑΣ", "Ιερεμίας": "ΙΕΡΕΜΙΑΣ",
+    "Ματθαίος": "ΚΑΤΑ ΜΑΤΘΑΙΟΝ", "Μάρκος": "ΚΑΤΑ ΜΑΡΚΟΝ", "Λουκάς": "ΚΑΤΑ ΛΟΥΚΑΝ",
+    "Ιωάννης": "ΚΑΤΑ ΙΩΑΝΝΗΝ", "Πράξεις": "ΠΡΑΞΕΙΣ ΑΠΟΣΤΟΛΩΝ",
+    "Ρωμαίους": "ΠΡΟΣ ΡΩΜΑΙΟΥΣ", "Α΄ Κορινθίους": "ΠΡΟΣ ΚΟΡΙΝΘΙΟΥΣ Α΄",
+    "Β΄ Κορινθίους": "ΠΡΟΣ ΚΟΡΙΝΘΙΟΥΣ Β΄", "Γαλάτας": "ΠΡΟΣ ΓΑΛΑΤΑΣ",
+}
+
+
+def parse_ref(ref):
+    """Μετατρέπει π.χ. "Γένεσις 31:17–21, 32:1–2" ή "Ιωνάς 1:3–2:10" σε λίστα
+    από (βιβλίο, κεφάλαιο, από_εδάφιο, έως_κεφάλαιο, έως_εδάφιο)."""
+    parts = []
+    book = chapter = None
+    for piece in re.split(r"\s*,\s*", ref.strip()):
+        m = re.match(r"^(\D*?)\s*(\d.*)$", piece)
+        name, nums = m.group(1).strip(), m.group(2)
+        if name:
+            if name not in BOOKS:
+                raise SystemExit(f"Άγνωστο βιβλίο '{name}' στο εδάφιο '{ref}': πρόσθεσέ το στο BOOKS")
+            book = BOOKS[name]
+        start, _, end = nums.partition("–")
+        if ":" in start:
+            chapter, v1 = map(int, start.split(":"))
+        else:
+            v1 = int(start)
+        c2, v2 = chapter, v1
+        if end:
+            if ":" in end:
+                c2, v2 = map(int, end.split(":"))
+            else:
+                v2 = int(end)
+        parts.append((book, chapter, v1, c2, v2))
+        chapter = c2
+    return parts
+
+
+def journey_verses(verses):
+    """Για κάθε εδάφιο ("ref") στο journeys.json, βρίσκει το κείμενό του."""
+    journeys = json.loads((HERE / "journeys.json").read_text(encoding="utf-8"))
+    result = {}
+    for journey in journeys:
+        for leg in journey["legs"]:
+            found = []
+            for book, c1, v1, c2, v2 in parse_ref(leg["ref"]):
+                for b, c, v, text in verses:
+                    if b == book and (c1, v1) <= (c, v) <= (c2, v2):
+                        found.append({"ref": f"{c}:{v}", "text": text})
+            if not found:
+                print(f"ΠΡΟΣΟΧΗ: δεν βρέθηκε κείμενο για '{leg['ref']}'")
+            result[leg["ref"]] = found
+    return result
+
+
 def main():
     bible_path = sys.argv[1] if len(sys.argv) > 1 else "bible.txt"
     places = json.loads((HERE / "places.json").read_text(encoding="utf-8"))
@@ -79,6 +140,10 @@ def main():
     out = HERE / "verses.json"
     out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     print(f"\nΓράφτηκε το {out.name} ({out.stat().st_size // 1024} KB)")
+
+    out = HERE / "journey_verses.json"
+    out.write_text(json.dumps(journey_verses(verses), ensure_ascii=False), encoding="utf-8")
+    print(f"Γράφτηκε το {out.name} ({out.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":
