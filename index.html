@@ -139,13 +139,20 @@
     };
 
     // Ο χάρτης: στην αρχή δείχνει όλη την περιοχή, πίσω από τις κάρτες
-    const map = L.map("map").setView([34, 30], 4);
+    const map = L.map("map", { maxZoom: 16 }).setView([34, 30], 4);
 
-    // Χάρτης εδάφους χωρίς ονόματα και σύνορα (Esri World Physical)
+    // Δύο χάρτες εδάφους, χωρίς ονόματα και σύνορα:
+    // από μακριά ο χρωματιστός (ζουμ έως 9), από κοντά το αναλυτικό ανάγλυφο (ζουμ 10–16)
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}", {
       maxNativeZoom: 8,
-      maxZoom: 10,
+      maxZoom: 9,
       attribution: "Tiles &copy; Esri &mdash; Source: US National Park Service",
+    }).addTo(map);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}", {
+      minZoom: 10,
+      maxNativeZoom: 13,
+      maxZoom: 16,
+      attribution: "Tiles &copy; Esri &mdash; Source: Esri",
     }).addTo(map);
 
     // Τι δείχνουμε τώρα: ποια εποχή, και ποια ιστορία (null = όλες)
