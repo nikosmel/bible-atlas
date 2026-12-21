@@ -103,6 +103,22 @@
     .water-lake span  { font-size: 13px; }
     .water-river span { font-size: 13px; }
 
+    /* Το κουμπί "Φυλές" (μόνο στην Παλαιά Διαθήκη) και τα ονόματα των φυλών */
+    #tribes-btn {
+      position: absolute; z-index: 1001; right: 10px; top: 60px;
+      display: none;
+      background: rgba(255, 250, 235, 0.95); color: #3b2f1e;
+      border: 1px solid #c9b38a; border-radius: 8px;
+      padding: 8px 14px; font-family: Georgia, serif; font-size: 15px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); cursor: pointer;
+    }
+    #tribes-btn.on { background: #3b2f1e; color: #fff8e6; }
+    .tribe-label {
+      background: none; border: none; box-shadow: none;
+      font-family: Georgia, serif; font-size: 13px; font-weight: bold;
+      text-shadow: 0 0 3px #fff, 0 0 6px #fff;
+    }
+
     #empty {
       position: absolute; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%);
       background: rgba(255, 250, 235, 0.95); padding: 8px 14px; border-radius: 8px;
@@ -132,6 +148,8 @@
   </div>
 
   <button id="stories-btn">☰ Ιστορίες</button>
+
+  <button id="tribes-btn">Φυλές</button>
 
   <div id="stories">
     <h3>Ιστορίες</h3>
@@ -303,6 +321,10 @@
       document.getElementById("stories").style.display = "block";
       document.body.classList.add("has-era");
 
+      // Το κουμπί "Φυλές" υπάρχει μόνο στην Παλαιά Διαθήκη
+      tribesBtn.style.display = era === "ot" ? "block" : "none";
+      if (era !== "ot") { map.removeLayer(tribesLayer); tribesBtn.classList.remove("on"); }
+
       const box = document.getElementById("eras");
       box.classList.add("small");
       for (const card of box.querySelectorAll(".era")) {
@@ -334,6 +356,27 @@
         waters.push({ minZoom: w.minZoom, label });
       }
       updateWaters();
+    });
+
+    // Οι κλήροι των 12 φυλών (Ιησούς του Ναυή 13–19): χρωματιστές περιοχές, κατά προσέγγιση
+    const tribesLayer = L.layerGroup();
+    const tribesBtn = document.getElementById("tribes-btn");
+    fetch("tribes.json").then(r => r.json()).then(list => {
+      for (const t of list) {
+        L.polygon(t.shape, { color: t.color, weight: 1, fillColor: t.color, fillOpacity: 0.3, interactive: false })
+          .addTo(tribesLayer);
+        L.tooltip({ permanent: true, direction: "center", className: "tribe-label" })
+          .setLatLng(t.label).setContent("<span style='color:" + t.color + "'>" + t.name + "</span>")
+          .addTo(tribesLayer);
+      }
+    });
+    tribesBtn.addEventListener("click", () => {
+      const on = !map.hasLayer(tribesLayer);
+      if (on) {
+        tribesLayer.addTo(map);
+        if (map.getZoom() < 8) map.flyTo([32.2, 35.5], 8);  // πετάει στη Χαναάν, για να φαίνονται
+      } else map.removeLayer(tribesLayer);
+      tribesBtn.classList.toggle("on", on);
     });
 
     // Φορτώνει τους τόπους, τα εδάφια και τις πορείες
