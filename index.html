@@ -92,6 +92,17 @@
       body.has-era #stories-btn { display: block; }
     }
 
+    /* Ονόματα θαλασσών, λιμνών και ποταμών, με μπλε πλάγια γράμματα */
+    .water-label span {
+      position: absolute; transform: translate(-50%, -50%);
+      white-space: nowrap; pointer-events: none;
+      font-family: Georgia, serif; font-style: italic; color: #1f5a8a;
+      text-shadow: 0 0 3px rgba(255, 255, 255, 0.9), 0 0 6px rgba(255, 255, 255, 0.7);
+    }
+    .water-big span   { font-size: 17px; letter-spacing: 2px; }
+    .water-lake span  { font-size: 13px; }
+    .water-river span { font-size: 13px; }
+
     #empty {
       position: absolute; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%);
       background: rgba(255, 250, 235, 0.95); padding: 8px 14px; border-radius: 8px;
@@ -304,6 +315,26 @@
     for (const card of document.querySelectorAll(".era")) {
       card.addEventListener("click", () => showEra(card.dataset.era));
     }
+
+    // Ονόματα νερών: φαίνονται σε όλες τις εποχές, από το δικό τους ζουμ και πάνω
+    const waters = [];
+    function updateWaters() {
+      for (const { minZoom, label } of waters) {
+        if (map.getZoom() >= minZoom) label.addTo(map);
+        else map.removeLayer(label);
+      }
+    }
+    map.on("zoomend", updateWaters);
+    fetch("waters.json").then(r => r.json()).then(list => {
+      for (const w of list) {
+        const label = L.marker([w.lat, w.lng], {
+          interactive: false,
+          icon: L.divIcon({ className: "water-label water-" + w.size, html: "<span>" + w.name + "</span>", iconSize: null }),
+        });
+        waters.push({ minZoom: w.minZoom, label });
+      }
+      updateWaters();
+    });
 
     // Φορτώνει τους τόπους, τα εδάφια και τις πορείες
     Promise.all([

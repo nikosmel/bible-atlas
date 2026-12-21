@@ -1,0 +1,15 @@
+[
+  { "name": "Μεγάλη Θάλασσα",   "lat": 34.00, "lng": 30.50, "minZoom": 4, "size": "big" },
+  { "name": "Ἐρυθρὰ Θάλασσα",   "lat": 26.00, "lng": 35.80, "minZoom": 4, "size": "big" },
+  { "name": "Περσικὸς Κόλπος",  "lat": 27.40, "lng": 51.00, "minZoom": 5, "size": "big" },
+  { "name": "Αἰγαῖον Πέλαγος",  "lat": 38.60, "lng": 25.20, "minZoom": 5, "size": "big" },
+  { "name": "Ἀδριατική",        "lat": 36.50, "lng": 18.50, "minZoom": 5, "size": "big" },
+  { "name": "Νεῖλος",           "lat": 27.00, "lng": 31.05, "minZoom": 5, "size": "river" },
+  { "name": "Εὐφράτης",         "lat": 35.15, "lng": 40.45, "minZoom": 5, "size": "river" },
+  { "name": "Τίγρις",           "lat": 34.90, "lng": 43.55, "minZoom": 5, "size": "river" },
+  { "name": "Ἰορδάνης",         "lat": 32.35, "lng": 35.56, "minZoom": 7, "size": "river" },
+  { "name": "Ἁλμυρὰ Θάλασσα",   "lat": 31.50, "lng": 35.48, "minZoom": 8, "size": "lake" },
+  { "name": "Ἰαβόκ",            "lat": 32.18, "lng": 35.70, "minZoom": 9, "size": "river" },
+  { "name": "Ἀρνών",            "lat": 31.46, "lng": 35.78, "minZoom": 9, "size": "river" },
+  { "name": "Κισών",            "lat": 32.72, "lng": 35.10, "minZoom": 9, "size": "river" }
+]
