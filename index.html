@@ -135,7 +135,7 @@
     let currentStory = null;
 
     // Όλα τα στοιχεία του χάρτη, για να τα δείχνουμε/κρύβουμε
-    const markers = [];   // { id, era, level, marker }
+    const markers = [];   // { id, eras, level, marker } (ένας τόπος μπορεί να ανήκει σε πολλές εποχές)
     const lines = [];     // { story, era, line }
     let places = [], journeys = [];
 
@@ -187,8 +187,8 @@
       const storyPlaces = story ? new Set(storyStops(story).map(s => s.id)) : null;
       const zoomIn = map.getZoom() - views[currentEra][1];
 
-      for (const { id, era, level, marker } of markers) {
-        const visible = era === currentEra && (!storyPlaces || storyPlaces.has(id));
+      for (const { id, eras, level, marker } of markers) {
+        const visible = eras.includes(currentEra) && (!storyPlaces || storyPlaces.has(id));
         if (!visible) { map.removeLayer(marker); continue; }
         marker.addTo(map);
         if (storyPlaces || level - 1 <= zoomIn) marker.openTooltip();
@@ -260,7 +260,7 @@
       for (const card of box.querySelectorAll(".era")) {
         card.classList.toggle("active", card.dataset.era === era);
       }
-      const hasPlaces = places.some(p => p.era === era);
+      const hasPlaces = places.some(p => p.eras.includes(era));
       document.getElementById("empty").style.display = hasPlaces ? "none" : "block";
     }
 
@@ -282,7 +282,7 @@
         const marker = L.marker([place.lat, place.lng])
           .bindPopup(popupHtml(place, info.groups), { maxWidth: 360, className: "verses" })
           .bindTooltip(place.name, { permanent: true, direction: "right", className: "place-label" });
-        markers.push({ id: place.id, era: place.era, level: info.level, marker });
+        markers.push({ id: place.id, eras: place.eras, level: info.level, marker });
       }
     });
   </script>
