@@ -63,8 +63,8 @@
 
     /* Ο πίνακας με τις ιστορίες, αριστερά */
     #stories {
-      position: absolute; z-index: 1000; left: 10px; top: 70px;
-      width: 250px; max-height: calc(100% - 110px); overflow-y: auto;
+      position: absolute; z-index: 1000; left: 10px; top: 84px;
+      width: 250px; max-height: calc(100% - 124px); overflow-y: auto;
       background: rgba(255, 250, 235, 0.95); color: #3b2f1e;
       border: 1px solid #c9b38a; border-radius: 10px; padding: 10px 12px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
@@ -117,14 +117,28 @@
       display: none; flex-direction: column; align-items: flex-end; gap: 8px;
     }
     body.has-era #tools { display: flex; }
-    #tribes-btn, #temple-btn {
+    #tribes-btn, #temple-btn, #countries-btn, #ancient-btn {
       display: none;
       background: rgba(255, 250, 235, 0.95); color: #3b2f1e; text-decoration: none;
       border: 1px solid #c9b38a; border-radius: 8px;
       padding: 8px 14px; font-family: "Noto Serif", Georgia, serif; font-size: 15px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); cursor: pointer;
     }
-    #temple-btn { display: block; }
+    #temple-btn, #countries-btn, #ancient-btn { display: block; }
+    #ancient-btn.on { background: #3b2f1e; color: #fff8e6; }
+    #ancient-years { display: none; gap: 4px; }
+    #ancient-years.show { display: flex; }
+    #ancient-years button {
+      background: rgba(255, 250, 235, 0.95); color: #3b2f1e; border: 1px solid #c9b38a; border-radius: 8px;
+      padding: 5px 9px; font-family: "Noto Serif", Georgia, serif; font-size: 13px; cursor: pointer;
+    }
+    #ancient-years button.on { background: #7a5c2e; color: #fff8e6; }
+    #countries-btn.on { background: #3b2f1e; color: #fff8e6; }
+    .country-label {
+      background: none; border: none; box-shadow: none; padding: 0;
+      font-family: "Noto Serif", Georgia, serif; font-size: 13px; font-weight: bold;
+      letter-spacing: 1px; color: #4a3a28; text-shadow: 0 0 3px #fff, 0 0 6px #fff;
+    }
     #tribes-btn.on { background: #3b2f1e; color: #fff8e6; }
     .tribe-label {
       background: none; border: none; box-shadow: none;
@@ -186,6 +200,12 @@
   <button id="stories-btn">☰ Ιστορίες</button>
 
   <div id="tools">
+    <button id="countries-btn">Χώρες σήμερα</button>
+    <button id="ancient-btn">Χώρες τότε</button>
+    <div id="ancient-years">
+      <button data-map="ot1000" class="on">1000 π.Χ.</button>
+      <button data-map="ot600">600 π.Χ.</button>
+    </div>
     <button id="tribes-btn">Φυλές</button>
     <a id="temple-btn" href="temple.html">🏛 Ναός</a>
   </div>
@@ -265,7 +285,8 @@
 
     // Οι στάσεις μιας ιστορίας με τη σειρά: η αφετηρία και μετά κάθε προορισμός
     function storyStops(journey) {
-      const stops = [{ id: journey.legs[0].from, ref: journey.legs[0].ref }];
+      // Η πρώτη στάση είναι η αφετηρία: δεν έχει δικά της εδάφια
+      const stops = [{ id: journey.legs[0].from, ref: null }];
       for (const leg of journey.legs) stops.push({ id: leg.to, ref: leg.ref });
       return stops;
     }
@@ -333,14 +354,14 @@
           storyStops(journey).forEach((stop, i) => {
             const place = findPlace(stop.id);
             const li = document.createElement("li");
-            li.innerHTML = place.name + "<br><i>" + stop.ref + "</i>";
+            li.innerHTML = place.name + "<br><i>" + (stop.ref || "Αφετηρία") + "</i>";
             // Πατώντας μια στάση: ο χάρτης πετάει εκεί και ανοίγουν/κλείνουν τα εδάφιά της
             li.onclick = () => {
               openStop = openStop === i ? null : i;
               renderPanel();
               map.flyTo([place.lat, place.lng], views[currentEra][1] + 2);
             };
-            if (openStop === i) {
+            if (openStop === i && stop.ref) {
               li.className = "open-stop";
               const box = document.createElement("div");
               box.className = "stop-verses";
@@ -388,6 +409,7 @@
       // Το κουμπί "Φυλές" υπάρχει μόνο στην Παλαιά Διαθήκη
       tribesBtn.style.display = era === "ot" ? "block" : "none";
       if (era !== "ot") { map.removeLayer(tribesLayer); tribesBtn.classList.remove("on"); }
+      drawAncient();
 
       const box = document.getElementById("eras");
       box.classList.add("small");
@@ -442,6 +464,85 @@
       } else map.removeLayer(tribesLayer);
       tribesBtn.classList.toggle("on", on);
     });
+
+    // Οι χώρες όπως είναι σήμερα (Natural Earth), με χρώματα και ονόματα
+    const countriesLayer = L.layerGroup();
+    const countryLabels = [];
+    const countriesBtn = document.getElementById("countries-btn");
+    fetch("countries.json").then(r => r.json()).then(list => {
+      for (const c of list) {
+        L.polygon(c.shape.map(ring => [ring]), { color: c.color, weight: 1, fillColor: c.color, fillOpacity: 0.25, interactive: false })
+          .addTo(countriesLayer);
+        const label = L.tooltip({ permanent: true, direction: "center", className: "country-label" })
+          .setLatLng(c.label).setContent(c.name);
+        // Οι μεγάλες χώρες φαίνονται πάντα, οι μικρότερες όσο μεγεθύνεις
+        countryLabels.push({ minZoom: c.rank <= 3 ? 0 : c.rank <= 5 ? 5 : 6, label });
+      }
+      updateCountryLabels();
+    });
+    function updateCountryLabels() {
+      const on = map.hasLayer(countriesLayer);
+      for (const { minZoom, label } of countryLabels) {
+        if (on && map.getZoom() >= minZoom) label.addTo(map);
+        else map.removeLayer(label);
+      }
+    }
+    map.on("zoomend", updateCountryLabels);
+    countriesBtn.addEventListener("click", () => {
+      const on = !map.hasLayer(countriesLayer);
+      if (on) countriesLayer.addTo(map); else map.removeLayer(countriesLayer);
+      countriesBtn.classList.toggle("on", on);
+      updateCountryLabels();
+    });
+
+    // Οι χώρες όπως ήταν τότε: χειροποίητα, κατά προσέγγιση σύνορα για κάθε εποχή
+    const ancientLayer = L.layerGroup();
+    const ancientBtn = document.getElementById("ancient-btn");
+    const ancientYears = document.getElementById("ancient-years");
+    let ancientMaps = null;
+    let ancientLabels = [];
+    let otMap = "ot1000";   // Στην Παλαιά Διαθήκη: 1000 ή 600 π.Χ.
+    fetch("ancient.json").then(r => r.json()).then(data => { ancientMaps = data; drawAncient(); });
+    function drawAncient() {
+      const on = ancientBtn.classList.contains("on");
+      ancientYears.classList.toggle("show", on && currentEra === "ot");
+      ancientLayer.clearLayers();
+      for (const { label } of ancientLabels) map.removeLayer(label);
+      ancientLabels = [];
+      if (!on || !ancientMaps || !currentEra) { map.removeLayer(ancientLayer); return; }
+      const m = ancientMaps[currentEra === "ot" ? otMap : currentEra];
+      for (const r of m.regions) {
+        L.polygon(r.shape.map(ring => [ring]), { color: r.color, weight: 1.5, fillColor: r.color, fillOpacity: 0.3 })
+          .bindPopup("<b>" + r.name + "</b><br><small>" + m.title + "</small>" + (r.note ? "<p>" + r.note + "</p>" : ""))
+          .addTo(ancientLayer);
+        // Το όνομα μιας μικρής περιοχής φαίνεται μόνο όταν μεγεθύνεις
+        const pts = r.shape.flat(), lats = pts.map(p => p[0]), lngs = pts.map(p => p[1]);
+        const size = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs));
+        const label = L.tooltip({ permanent: true, direction: "center", className: "tribe-label" })
+          .setLatLng(r.label).setContent("<span style='color:" + r.color + "'>" + r.name + "</span>");
+        ancientLabels.push({ minZoom: size < 2 ? 7 : 0, label });
+      }
+      ancientLayer.addTo(map);
+      updateAncientLabels();
+    }
+    function updateAncientLabels() {
+      for (const { minZoom, label } of ancientLabels) {
+        if (map.hasLayer(ancientLayer) && map.getZoom() >= minZoom) label.addTo(map);
+        else map.removeLayer(label);
+      }
+    }
+    map.on("zoomend", updateAncientLabels);
+    ancientBtn.addEventListener("click", () => {
+      ancientBtn.classList.toggle("on");
+      drawAncient();
+    });
+    for (const b of ancientYears.querySelectorAll("button")) {
+      b.addEventListener("click", () => {
+        otMap = b.dataset.map;
+        for (const o of ancientYears.querySelectorAll("button")) o.classList.toggle("on", o === b);
+        drawAncient();
+      });
+    }
 
     // Αναζήτηση τόπων: χωρίς τόνους και πνεύματα, σε όλες τις εποχές
     function plain(text) {

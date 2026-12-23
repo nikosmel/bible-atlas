@@ -1,0 +1,53 @@
+{
+  "views": [
+    {"src": "images/temple/side.jpg", "caption": "Ο Ναός από το πλάι, με το ψηλό πρόναο", "credit": "Charles Chipiez, 1887 (Perrot & Chipiez)", "page": "https://commons.wikimedia.org/wiki/File:Salamoni_templom_Chipiez_rekonstrukci%C3%B3ja.jpg"},
+    {"src": "images/temple/above.jpg", "caption": "Ο λόφος του Ναού από ψηλά", "credit": "Εβραϊκή Εγκυκλοπαίδεια Brockhaus & Efron, π. 1906", "page": "https://commons.wikimedia.org/wiki/File:Brockhaus_and_Efron_Jewish_Encyclopedia_e15_669-0.jpg"},
+    {"src": "images/temple/birdseye.jpg", "caption": "Ο Ναός με τις αυλές του, από τον βορρά", "credit": "Γερμανική χαλκογραφία, 18ος αιώνας", "page": "https://commons.wikimedia.org/wiki/File:Perspectivische_Vorstellung_des_Tempels_Salomonis_auf_der_Nord_Seite_(FL66280000_3951578).jpg"},
+    {"src": "images/temple/section.jpg", "caption": "Τομή: τα οικήματα (αριστερά), ο ναός και το ψηλό πρόναο (δεξιά), σε πήχεις", "credit": "Encyclopaedia Britannica, 1911", "page": "https://commons.wikimedia.org/wiki/File:EB1911_Temple_-_Vertical_Section_of_Solomon%27s_Temple.jpg"}
+  ],
+  "parts": {
+    "sea": [
+      {"src": "images/temple/sea.jpg", "caption": "Η χυτή θάλασσα πάνω στους δώδεκα βόες", "credit": "Holman Bible, 1890", "page": "https://commons.wikimedia.org/wiki/File:Holman_Molten_Sea.jpg"},
+      {"src": "images/temple/sea_tissot.jpg", "caption": "Η χυτή θάλασσα", "credit": "James Tissot, π. 1900", "page": "https://commons.wikimedia.org/wiki/File:Tissot_Drawing_330_The_laver_for_Brunoff_302_La_mer_d%27airain.jpg"}
+    ],
+    "jachin": [
+      {"src": "images/temple/pillars.jpg", "caption": "Οι δύο χάλκινοι στύλοι, με τα δίκτυα και τα ρόδια", "credit": "James Tissot, π. 1900", "page": "https://commons.wikimedia.org/wiki/File:Tissot_Drawing_329_The_two_pillars_before_the_Temple_(not_in_Brunoff).jpg"}
+    ],
+    "boaz": [
+      {"src": "images/temple/pillars.jpg", "caption": "Οι δύο χάλκινοι στύλοι, με τα δίκτυα και τα ρόδια", "credit": "James Tissot, π. 1900", "page": "https://commons.wikimedia.org/wiki/File:Tissot_Drawing_329_The_two_pillars_before_the_Temple_(not_in_Brunoff).jpg"}
+    ],
+    "porch": [
+      {"src": "images/temple/side.jpg", "caption": "Το ψηλό πρόναο, στη μέση της εικόνας", "credit": "Charles Chipiez, 1887 (Perrot & Chipiez)", "page": "https://commons.wikimedia.org/wiki/File:Salamoni_templom_Chipiez_rekonstrukci%C3%B3ja.jpg"}
+    ],
+    "side_rooms": [
+      {"src": "images/temple/section.jpg", "caption": "Τα οικήματα σε τρεις ορόφους, αριστερά στην τομή", "credit": "Encyclopaedia Britannica, 1911", "page": "https://commons.wikimedia.org/wiki/File:EB1911_Temple_-_Vertical_Section_of_Solomon%27s_Temple.jpg"}
+    ],
+    "great_court": [
+      {"src": "images/temple/birdseye.jpg", "caption": "Οι αυλές γύρω από τον Ναό", "credit": "Γερμανική χαλκογραφία, 18ος αιώνας", "page": "https://commons.wikimedia.org/wiki/File:Perspectivische_Vorstellung_des_Tempels_Salomonis_auf_der_Nord_Seite_(FL66280000_3951578).jpg"}
+    ],
+    "inner_court": [
+      {"src": "images/temple/birdseye.jpg", "caption": "Οι αυλές γύρω από τον Ναό", "credit": "Γερμανική χαλκογραφία, 18ος αιώνας", "page": "https://commons.wikimedia.org/wiki/File:Perspectivische_Vorstellung_des_Tempels_Salomonis_auf_der_Nord_Seite_(FL66280000_3951578).jpg"}
+    ],
+    "bronze_altar": [
+      {"src": "images/temple/altar.jpg", "caption": "Θυσιαστήριο ολοκαυτωμάτων (όπως της Σκηνής του Μαρτυρίου)", "credit": "Holman Bible, 1890", "page": "https://commons.wikimedia.org/wiki/File:Holman_Altar_of_Sacrifice.jpg"}
+    ],
+    "incense_altar": [
+      {"src": "images/temple/incense_altar.jpg", "caption": "Το θυσιαστήριο του θυμιάματος (όπως της Σκηνής του Μαρτυρίου)", "credit": "Holman Bible, 1890", "page": "https://commons.wikimedia.org/wiki/File:Holman_The_Altar_of_Incense.jpg"}
+    ],
+    "lampstands": [
+      {"src": "images/temple/lampstand.jpg", "caption": "Χρυσή λυχνία (όπως της Σκηνής του Μαρτυρίου)", "credit": "Holman Bible, 1890", "page": "https://commons.wikimedia.org/wiki/File:Holman_The_Golden_Lamp-Bearer.jpg"}
+    ],
+    "tables": [
+      {"src": "images/temple/table.jpg", "caption": "Η τράπεζα της προθέσεως, η Κιβωτός και η λυχνία", "credit": "Holman Bible, 1890", "page": "https://commons.wikimedia.org/wiki/File:Holman_Table_of_Shew-Bread_Ark_Golden_Candlestick.jpg"}
+    ],
+    "ark": [
+      {"src": "images/temple/ark.jpg", "caption": "Η Κιβωτός με το ιλαστήριο και τα χερουβείμ πάνω της", "credit": "Holman Bible, 1890", "page": "https://commons.wikimedia.org/wiki/File:Holman_The_Mercy_Seat.jpg"}
+    ],
+    "holy_of_holies": [
+      {"src": "images/temple/ark.jpg", "caption": "Η Κιβωτός, μέσα στα Άγια των Αγίων", "credit": "Holman Bible, 1890", "page": "https://commons.wikimedia.org/wiki/File:Holman_The_Mercy_Seat.jpg"}
+    ],
+    "holy_place": [
+      {"src": "images/temple/table.jpg", "caption": "Τα σκεύη του ναού: τράπεζα, Κιβωτός, λυχνία", "credit": "Holman Bible, 1890", "page": "https://commons.wikimedia.org/wiki/File:Holman_Table_of_Shew-Bread_Ark_Golden_Candlestick.jpg"}
+    ]
+  }
+}

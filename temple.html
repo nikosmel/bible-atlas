@@ -38,10 +38,33 @@
     }
     #parts button.active { background: #3b2f1e; color: #fff8e6; }
 
+    /* Οι εικόνες: η σειρά με τις όψεις, οι εικόνες των μερών, και η μεγάλη προβολή */
+    #views { padding: 14px 16px 0; }
+    #views h2 { margin: 0 0 8px; font-size: 17px; font-weight: normal; }
+    #views .strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+    figure.pic { margin: 0; flex: 0 0 auto; width: 240px; background: #fffaf0; border: 1px solid #c9b38a; border-radius: 8px; padding: 6px; }
+    figure.pic img { width: 100%; height: 160px; object-fit: cover; border-radius: 4px; cursor: zoom-in; display: block; }
+    figure.pic figcaption { font-size: 13px; line-height: 1.35; margin-top: 5px; }
+    .credit { font-size: 11px; color: #8a6d3b; }
+    .credit a { color: inherit; }
+    #info .pics { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 12px; }
+    #info figure.pic { width: 200px; }
+    #info figure.pic img { height: 150px; object-fit: contain; background: #f3ead6; }
+    #big {
+      position: fixed; inset: 0; z-index: 10; display: none; background: rgba(20, 14, 6, 0.9);
+      flex-direction: column; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; cursor: zoom-out;
+    }
+    #big.show { display: flex; }
+    #big img { max-width: 100%; max-height: 85vh; object-fit: contain; }
+    #big p { color: #fff8e6; margin: 10px 0 0; text-align: center; }
+
     /* Σε κινητό: το σχέδιο πάνω, οι πληροφορίες από κάτω */
     @media (max-width: 760px) {
       main { flex-direction: column; padding: 10px; }
       #drawing, #side { max-width: none; width: 100%; }
+      #info figure.pic { width: calc(50% - 5px); box-sizing: border-box; }
+      #info figure.pic img { height: 120px; }
+      figure.pic { width: 200px; }
     }
   </style>
 </head>
@@ -50,6 +73,11 @@
     <a href="index.html">← Χάρτης</a>
     <h1>Ὁ Ναὸς τοῦ Σολομῶντος</h1>
   </header>
+
+  <section id="views">
+    <h2>Πώς ήταν ο Ναός: εικόνες (πάτησε για μεγάλη)</h2>
+    <div class="strip"></div>
+  </section>
 
   <main>
     <div id="drawing">
@@ -133,12 +161,33 @@
     </div>
   </main>
 
+  <div id="big"><img alt=""><p></p></div>
+
   <script>
+    // Μια εικόνα με λεζάντα και πηγή· με πάτημα ανοίγει μεγάλη
+    function picHtml(p) {
+      return "<figure class='pic'><img src='" + p.src + "' alt='" + p.caption + "' loading='lazy' data-caption='" + p.caption + "'>" +
+             "<figcaption>" + p.caption + "<br><span class='credit'>" + p.credit +
+             " · <a href='" + p.page + "' target='_blank' rel='noopener'>πηγή</a></span></figcaption></figure>";
+    }
+    const big = document.getElementById("big");
+    document.addEventListener("click", e => {
+      const img = e.target.closest("figure.pic img");
+      if (img) {
+        big.querySelector("img").src = img.src;
+        big.querySelector("p").textContent = img.dataset.caption;
+        big.classList.add("show");
+      } else if (e.target.closest("#big")) big.classList.remove("show");
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") big.classList.remove("show"); });
+
     // Τα μέρη του Ναού (temple.json) και τα εδάφιά τους (temple_verses.json)
     Promise.all([
       fetch("temple.json").then(r => r.json()),
       fetch("temple_verses.json").then(r => r.json()),
-    ]).then(([parts, verses]) => {
+      fetch("temple_images.json").then(r => r.json()),
+    ]).then(([parts, verses, images]) => {
+      document.querySelector("#views .strip").innerHTML = images.views.map(picHtml).join("");
       const info = document.getElementById("info");
       const list = document.getElementById("parts");
 
@@ -150,6 +199,7 @@
         list.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
 
         let html = "<h2>" + part.name + "</h2><p class='about'>" + part.about + "</p>" +
+                   "<div class='pics'>" + (images.parts[id] || []).map(picHtml).join("") + "</div>" +
                    "<p class='ref'>" + part.ref + "</p>";
         for (const v of verses[id] || []) {
           html += "<p class='verse'><b>" + v.ref + "</b> " + v.text + "</p>";
